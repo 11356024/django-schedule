@@ -1,0 +1,19 @@
+# 1. Python 虛擬環境（可由 uv sync 重建）
+.venv/
+
+# 2. Python 編譯與暫存快取
+__pycache__/
+*.py[cod]
+*.pyc
+
+# 3. 本機 SQLite 資料庫
+*.sqlite3
+
+# 4. 作業系統與編輯器暫存檔
+.DS_Store
+Thumbs.db
+.vscode/
+
+# 5. 上傳檔案與環境變數檔
+/media/
+.env

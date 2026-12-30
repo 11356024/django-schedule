@@ -137,3 +137,5 @@ INSTALLED_APPS = [
 LANGUAGE_CODE = "zh-hant"
 TIME_ZONE = "Asia/Taipei"
 
+
+AUTH_USER_MODEL = 'schedule.User'

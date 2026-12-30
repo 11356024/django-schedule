@@ -69,3 +69,46 @@ def add_course(request):
     new_c = {"id": len(COURSES) + 1, "name": name, "day": day_int, "period": period, "teacher": teacher, "room": room}
     COURSES.append(new_c)
     return HttpResponse(f"已成功新增課程：[{new_c['id']}] {new_c['name']}", content_type="text/plain; charset=utf-8")
+@login_required
+@require_POST
+def select_course(request, course_id):
+    course = get_object_or_404(Course, id=course_id) [10]
+    user = request.user
+    
+    # 1. 檢查是否已經選過此課程
+    if Enrollment.objects.filter(student=user, course=course).exists():
+        messages.warning(request, f"您已經選過【{course.name}】囉！")
+        return redirect("schedule:list") [9]
+
+    # 2. 時間衝堂比對 (Time Conflict Check)
+    # 撈出學生已選的所有課程
+    enrolled_courses = Course.objects.filter(enrollment__student=user)
+    
+    for enrolled in enrolled_courses:
+        # 同一天且時間段重疊：(A_start <= B_end) 且 (A_end >= B_start)
+        if enrolled.day == course.day and (enrolled.start_period <= course.end_period and enrolled.end_period >= course.start_period):
+            messages.error(
+                request, 
+                f"選課失敗：【{course.name}】與已選課程【{enrolled.name}】(星期{enrolled.day} 第{enrolled.start_period}~{enrolled.end_period}節) 時間衝堂！"
+            )
+            return redirect("schedule:list") [9]
+
+    # 3. 無衝堂，建立選課紀錄 (時數會在 dashboard 自動由 ORM 累加)
+    Enrollment.objects.create(student=user, course=course)
+    messages.success(request, f"成功加選【{course.name}】！")
+    
+    return redirect("schedule:dashboard") [9]
+
+
+@login_required
+@require_POST
+def drop_course(request, course_id):
+    # 尋找該學生的選課紀錄 (若非本人選的課會回傳 404) [5, 10]
+    enrollment = get_object_or_404(Enrollment, student=request.user, course_id=course_id)
+    course_name = enrollment.course.name
+    
+    # 刪除選課紀錄
+    enrollment.delete()
+    messages.success(request, f"已成功退選【{course_name}】。")
+    
+    return redirect("schedule:dashboard") [9]
